@@ -1,4 +1,4 @@
--- Hukkadat-후깟다트-free (UI 먼저)
+-- Hukkadat-후깟다트-free v2
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local lp = Players.LocalPlayer
@@ -35,47 +35,65 @@ local function getClosest(fovOnly)
     return best
 end
 
--- ===== UI 먼저 =====
+-- UI
 local gui = Instance.new("ScreenGui")
 gui.Name = "Hukkadat"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local parentOk = false
 pcall(function()
-    gui.Parent = game:GetService("CoreGui")
+    if gethui then
+        gui.Parent = gethui()
+        parentOk = true
+    end
 end)
-if not gui.Parent then
+if not parentOk then
+    pcall(function()
+        gui.Parent = game:GetService("CoreGui")
+        parentOk = true
+    end)
+end
+if not parentOk then
     gui.Parent = lp:WaitForChild("PlayerGui")
 end
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.fromOffset(220, 210)
-frame.Position = UDim2.new(0.5, -110, 0.15, 0)
+frame.Position = UDim2.new(0.5, -110, 0.2, 0)
 frame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
-frame.Active = true
-frame.Draggable = true
+frame.BorderSizePixel = 0
 frame.Parent = gui
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 26)
+title.Size = UDim2.new(1, 0, 0, 28)
 title.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+title.BorderSizePixel = 0
 title.TextColor3 = Color3.new(1, 1, 1)
 title.Text = "Hukkadat-후깟다트-free"
 title.Parent = frame
 
-local y = 34
+local y = 36
 local function addToggle(name, key)
     local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, -16, 0, 28)
+    b.Size = UDim2.new(1, -16, 0, 30)
     b.Position = UDim2.fromOffset(8, y)
     b.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    b.BorderSizePixel = 0
     b.TextColor3 = Color3.new(1, 1, 1)
     b.Text = name .. ": OFF"
+    b.AutoButtonColor = true
     b.Parent = frame
-    b.MouseButton1Click:Connect(function()
+    local function toggle()
         S[key] = not S[key]
         b.Text = name .. (S[key] and ": ON" or ": OFF")
         b.BackgroundColor3 = S[key] and Color3.fromRGB(40, 140, 70) or Color3.fromRGB(50, 50, 60)
-    end)
-    y = y + 34
+    end
+    b.MouseButton1Click:Connect(toggle)
+    b.Activated:Connect(toggle)
+    y = y + 36
 end
 
 addToggle("Aimbot", "Aimbot")
@@ -85,25 +103,26 @@ addToggle("Rapid Fire", "RapidFire")
 
 print("[Hukkadat] UI loaded")
 
--- ===== 기능 =====
 RunService.RenderStepped:Connect(function()
     if not S.Aimbot then return end
     local head = getClosest(true)
-    if not head then return end
-    cam.CFrame = cam.CFrame:Lerp(CFrame.new(cam.CFrame.Position, head.Position), S.Smooth)
+    if head then
+        cam.CFrame = cam.CFrame:Lerp(CFrame.new(cam.CFrame.Position, head.Position), S.Smooth)
+    end
 end)
 
 pcall(function()
+    if not getrawmetatable or not setreadonly or not newcclosure then return end
     local mt = getrawmetatable(game)
-    if not mt or not setreadonly then return end
+    if not mt then return end
     setreadonly(mt, false)
     local old = mt.__index
     mt.__index = newcclosure(function(t, k)
         if (S.SilentAim or S.Ragebot) and k == "Hit" then
-            local ok2, isMouse = pcall(function()
+            local ok, isMouse = pcall(function()
                 return typeof(t) == "Instance" and t:IsA("Mouse")
             end)
-            if ok2 and isMouse then
+            if ok and isMouse then
                 local head = getClosest(not S.Ragebot)
                 if head then return head.Position end
             end
